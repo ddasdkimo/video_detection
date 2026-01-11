@@ -1,0 +1,50 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache
+.coverage
+htmlcov
+.tox
+.nox
+.eggs
+*.egg-info
+dist
+build
+
+# Virtual environments
+venv
+.venv
+env
+ENV
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Testing (excluded from production, but needed for test builds)
+# tests/  # Commented out for test builds
+.coverage
+htmlcov/
+
+# Documentation (not needed in image)
+docs/
+*.md
+!README.md
+
+# Development files
+*.env
+.env.local
+# requirements-dev.txt  # Needed for test builds
+
+# Output and data (mounted as volumes)
+output/
+data/

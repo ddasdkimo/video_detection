@@ -1,0 +1,29 @@
+# Test Dockerfile for running tests
+FROM python:3.11-slim
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create app directory
+WORKDIR /app
+
+# Copy requirements first for caching
+COPY requirements.txt requirements-dev.txt ./
+
+# Install dependencies
+RUN pip install --no-cache-dir -r requirements-dev.txt
+
+# Copy application code
+COPY src/ ./src/
+COPY tests/ ./tests/
+COPY pyproject.toml ./
+
+# Set Python path
+ENV PYTHONPATH=/app
+
+# Run tests
+CMD ["pytest", "-v", "--cov=src", "--cov-report=term-missing"]

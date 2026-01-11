@@ -1,0 +1,30 @@
+services:
+  video-detection:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: video-detection
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount local data folder as /data (read-only)
+      - ${DATA_PATH:-./data}:/data:ro
+      # Mount local output folder as /output
+      - ${OUTPUT_PATH:-./output}:/output
+    environment:
+      - CONFIDENCE_THRESHOLD=${CONFIDENCE_THRESHOLD:-0.5}
+      - SAMPLE_INTERVAL_SEC=${SAMPLE_INTERVAL_SEC:-2.0}
+      - MAX_WORKERS=${MAX_WORKERS:-10}
+    restart: unless-stopped
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          cpus: '${CPU_LIMIT:-4.0}'
+          memory: ${MEMORY_LIMIT:-4G}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/cameras"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
