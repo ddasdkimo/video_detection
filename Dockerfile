@@ -51,7 +51,7 @@ ENV OUTPUT_PATH=/output
 ENV CONFIDENCE_THRESHOLD=0.5
 ENV SAMPLE_INTERVAL_SEC=2.0
 ENV MAX_WORKERS=10
-ENV MODEL_NAME=yolov8n.pt
+ENV MODEL_NAME=yolo11n.pt
 
 # Note: YOLO model will be downloaded on first use
 # Pre-download is skipped due to PyTorch 2.6+ security changes

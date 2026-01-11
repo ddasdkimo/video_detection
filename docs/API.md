@@ -233,7 +233,7 @@ GET /api/tasks/{task_id}/download
 
 **Connection**
 ```
-WS /ws/tasks
+WS /api/ws/tasks
 ```
 
 **Server Messages**

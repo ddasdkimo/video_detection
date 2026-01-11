@@ -20,7 +20,7 @@ class Config:
     max_workers: int = 10
 
     # Model settings
-    model_name: str = "yolov8n.pt"
+    model_name: str = "yolo11n.pt"
 
     @classmethod
     def from_env(cls) -> "Config":
