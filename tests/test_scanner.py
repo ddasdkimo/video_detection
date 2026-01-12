@@ -1,5 +1,5 @@
 """Tests for the scanner module."""
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import pytest
 

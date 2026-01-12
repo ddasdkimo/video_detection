@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize components
     scanner = Scanner(config.data_path)
-    sampler = Sampler(interval_sec=config.sample_interval_sec)
+    sampler = Sampler(keyframe_interval=config.keyframe_interval)
     detector = Detector(
         confidence_threshold=config.confidence_threshold,
         model_name=config.model_name,

@@ -39,7 +39,8 @@ class TaskParams(BaseModel):
     start_time: datetime
     end_time: datetime
     confidence_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
-    sample_interval_sec: float = Field(default=2.0, gt=0.0)
+    keyframe_interval: int = Field(default=10, ge=1, description="Extract every N keyframes")
+    max_matches: int = Field(default=0, ge=0, description="Max matched files to find (0=unlimited)")
 
 
 class TaskCreateRequest(BaseModel):
@@ -49,8 +50,9 @@ class TaskCreateRequest(BaseModel):
     start_time: datetime
     end_time: datetime
     confidence_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
-    sample_interval_sec: float = Field(default=2.0, gt=0.0)
-    max_workers: int = Field(default=10, ge=1, le=100)
+    keyframe_interval: int = Field(default=10, ge=1, description="Extract every N keyframes")
+    max_workers: int = Field(default=4, ge=1, le=100)
+    max_matches: int = Field(default=0, ge=0, description="Max matched files per task (0=unlimited)")
 
 
 class TaskProgress(BaseModel):

@@ -140,6 +140,12 @@ class Scanner:
         Returns:
             List of file paths sorted by timestamp.
         """
+        # Convert to naive datetime if timezone-aware (filenames have no timezone)
+        if start_time.tzinfo is not None:
+            start_time = start_time.replace(tzinfo=None)
+        if end_time.tzinfo is not None:
+            end_time = end_time.replace(tzinfo=None)
+
         # Validate time range
         if start_time > end_time:
             return []

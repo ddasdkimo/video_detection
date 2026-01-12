@@ -14,7 +14,7 @@ class Config:
 
     # Detection settings
     confidence_threshold: float = 0.5
-    sample_interval_sec: float = 2.0
+    keyframe_interval: int = 10
 
     # Worker settings
     max_workers: int = 10
@@ -29,7 +29,7 @@ class Config:
             data_path=os.getenv("DATA_PATH", "/data"),
             output_path=os.getenv("OUTPUT_PATH", "/output"),
             confidence_threshold=float(os.getenv("CONFIDENCE_THRESHOLD", "0.5")),
-            sample_interval_sec=float(os.getenv("SAMPLE_INTERVAL_SEC", "2.0")),
+            keyframe_interval=int(os.getenv("KEYFRAME_INTERVAL", "10")),
             max_workers=int(os.getenv("MAX_WORKERS", "10")),
             model_name=os.getenv("MODEL_NAME", "yolo11n.pt"),
         )

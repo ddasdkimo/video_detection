@@ -80,11 +80,15 @@ class TaskWorker:
             self.task_manager.update_task_progress(task_id, 0, total_files)
             await self._notify_progress(task_id)
 
-            # Process files and find matches
+            # Process files in parallel batches
             matched_files = []
             cancel_event = self.task_manager.get_cancel_event(task_id)
+            processed_count = 0
+            max_matches = task.params.max_matches  # 0 = unlimited
 
-            for i, file_path in enumerate(files):
+            # Process in batches of max_workers
+            batch_size = self.max_workers
+            for batch_start in range(0, total_files, batch_size):
                 # Check for cancellation
                 if self.task_manager.is_cancelled(task_id):
                     self.task_manager.update_task_status(
@@ -93,15 +97,32 @@ class TaskWorker:
                     await self._notify_progress(task_id)
                     return
 
-                # Process file in thread pool
-                has_person = await self._process_file(file_path, cancel_event)
+                # Check if max_matches reached
+                if max_matches > 0 and len(matched_files) >= max_matches:
+                    break
 
-                if has_person:
-                    matched_files.append(file_path)
+                batch_end = min(batch_start + batch_size, total_files)
+                batch_files = files[batch_start:batch_end]
+
+                # Process batch in parallel
+                tasks = [
+                    self._process_file(file_path, cancel_event)
+                    for file_path in batch_files
+                ]
+                results = await asyncio.gather(*tasks)
+
+                # Collect matched files
+                for file_path, has_person in zip(batch_files, results):
+                    if has_person:
+                        matched_files.append(file_path)
+                        # Check if max_matches reached after adding
+                        if max_matches > 0 and len(matched_files) >= max_matches:
+                            break
 
                 # Update progress
+                processed_count += len(batch_files)
                 self.task_manager.update_task_progress(
-                    task_id, i + 1, total_files
+                    task_id, processed_count, total_files
                 )
                 await self._notify_progress(task_id)
 

@@ -13,8 +13,9 @@ const taskListEl = document.getElementById('task-list');
 const startTimeEl = document.getElementById('start-time');
 const endTimeEl = document.getElementById('end-time');
 const confidenceEl = document.getElementById('confidence');
-const sampleIntervalEl = document.getElementById('sample-interval');
+const keyframeIntervalEl = document.getElementById('keyframe-interval');
 const maxWorkersEl = document.getElementById('max-workers');
+const maxMatchesEl = document.getElementById('max-matches');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -247,8 +248,9 @@ async function startDetection() {
         start_time: new Date(startTime).toISOString(),
         end_time: new Date(endTime).toISOString(),
         confidence_threshold: parseFloat(confidenceEl.value) || 0.5,
-        sample_interval_sec: parseFloat(sampleIntervalEl.value) || 2,
-        max_workers: parseInt(maxWorkersEl.value) || 10
+        keyframe_interval: parseInt(keyframeIntervalEl.value) || 10,
+        max_workers: parseInt(maxWorkersEl.value) || 4,
+        max_matches: parseInt(maxMatchesEl.value) || 0
     };
 
     try {

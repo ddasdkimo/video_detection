@@ -16,12 +16,9 @@ services:
       - SAMPLE_INTERVAL_SEC=${SAMPLE_INTERVAL_SEC:-2.0}
       - MAX_WORKERS=${MAX_WORKERS:-10}
     restart: unless-stopped
-    # Resource limits (optional)
-    deploy:
-      resources:
-        limits:
-          cpus: '${CPU_LIMIT:-4.0}'
-          memory: ${MEMORY_LIMIT:-4G}
+    # Resource limits
+    cpus: 16
+    mem_limit: 8G
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/cameras"]
       interval: 30s

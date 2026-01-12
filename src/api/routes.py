@@ -3,7 +3,7 @@ import asyncio
 import os
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks, WebSocket, WebSocketDisconnect, Request
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Request
 
 from fastapi.responses import FileResponse
 
@@ -52,7 +52,6 @@ def create_router() -> APIRouter:
     async def create_tasks(
         request: Request,
         task_request: TaskCreateRequest,
-        background_tasks: BackgroundTasks,
     ):
         """Create detection tasks for selected cameras."""
         task_manager: TaskManager = request.app.state.task_manager
@@ -61,23 +60,29 @@ def create_router() -> APIRouter:
 
         tasks = []
 
+        # Create semaphore to limit concurrent camera tasks
+        semaphore = asyncio.Semaphore(task_request.max_workers)
+
         for camera_name in task_request.cameras:
             params = TaskParams(
                 start_time=task_request.start_time,
                 end_time=task_request.end_time,
                 confidence_threshold=task_request.confidence_threshold,
-                sample_interval_sec=task_request.sample_interval_sec,
+                keyframe_interval=task_request.keyframe_interval,
+                max_matches=task_request.max_matches,
             )
 
             task = task_manager.create_task(camera_name, params)
             tasks.append(task)
 
-            # Schedule task processing
-            background_tasks.add_task(
-                _process_task_with_notifications,
-                task_worker,
-                task,
-                ws_manager,
+            # Schedule task processing with semaphore for concurrency control
+            asyncio.create_task(
+                _process_task_with_notifications(
+                    task_worker,
+                    task,
+                    ws_manager,
+                    semaphore,
+                )
             )
 
         return TaskCreateResponse(tasks=tasks)
@@ -208,6 +213,7 @@ async def _process_task_with_notifications(
     worker: TaskWorker,
     task: Task,
     ws_manager: WebSocketManager,
+    semaphore: asyncio.Semaphore,
 ) -> None:
     """Process a task and send WebSocket notifications.
 
@@ -215,16 +221,19 @@ async def _process_task_with_notifications(
         worker: TaskWorker instance.
         task: Task to process.
         ws_manager: WebSocketManager for notifications.
+        semaphore: Semaphore to limit concurrent tasks.
     """
     # Set up progress callback
     async def progress_callback(task_id: str, task_data: dict):
         await ws_manager.send_task_update(task_id, task_data)
 
-    # Store original callback and set new one
-    original_callback = worker.progress_callback
-    worker.progress_callback = progress_callback
+    # Use semaphore to limit concurrent camera tasks
+    async with semaphore:
+        # Store original callback and set new one
+        original_callback = worker.progress_callback
+        worker.progress_callback = progress_callback
 
-    try:
-        await worker.process_task(task)
-    finally:
-        worker.progress_callback = original_callback
+        try:
+            await worker.process_task(task)
+        finally:
+            worker.progress_callback = original_callback

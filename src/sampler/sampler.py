@@ -1,87 +1,123 @@
-"""Sampler module for extracting frames from video files."""
+"""Sampler module for extracting keyframes from video files."""
 import subprocess
-from typing import Optional, Generator, Any
+import tempfile
+import os
+from typing import Optional, Generator, List
 from threading import Event
 
 
 class Sampler:
-    """Extracts frames from video files using FFmpeg."""
+    """Extracts keyframes from video files using FFmpeg."""
 
-    def __init__(self, interval_sec: float = 2.0):
+    def __init__(self, keyframe_interval: int = 10):
         """Initialize the sampler.
 
         Args:
-            interval_sec: Interval between frame extractions in seconds.
+            keyframe_interval: Extract every N keyframes (1 = all keyframes).
         """
-        self.interval_sec = interval_sec
+        self.keyframe_interval = keyframe_interval
 
-    def get_video_duration(self, video_path: str) -> Optional[float]:
-        """Get the duration of a video file using ffprobe.
+    def extract_keyframes_batch(
+        self,
+        video_path: str,
+        cancel_event: Optional[Event] = None,
+    ) -> List[bytes]:
+        """Extract keyframes using skip_frame nokey for speed.
+
+        This only decodes I-frames (keyframes), skipping P/B frames.
 
         Args:
             video_path: Path to the video file.
+            cancel_event: Optional threading Event to cancel extraction.
 
         Returns:
-            Duration in seconds, or None if it cannot be determined.
+            List of frame data as JPEG bytes.
         """
+        if cancel_event and cancel_event.is_set():
+            return []
+
+        # Create temp directory for frames
+        temp_dir = tempfile.mkdtemp(prefix="keyframes_")
+        frames = []
+
         try:
-            result = subprocess.run(
-                [
-                    "ffprobe",
-                    "-v", "error",
-                    "-show_entries", "format=duration",
-                    "-of", "default=noprint_wrappers=1:nokey=1",
-                    video_path,
-                ],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-            return float(result.stdout.strip())
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError):
-            return None
-
-    def extract_frame_at_timestamp(
-        self, video_path: str, timestamp_sec: float
-    ) -> Optional[bytes]:
-        """Extract a single frame at a specific timestamp.
-
-        Uses fast seeking by placing -ss before -i.
-
-        Args:
-            video_path: Path to the video file.
-            timestamp_sec: Timestamp in seconds to extract the frame.
-
-        Returns:
-            Frame data as JPEG bytes, or None on failure.
-        """
-        try:
-            result = subprocess.run(
-                [
+            # Build ffmpeg command for keyframe extraction
+            # -skip_frame nokey: only decode keyframes (I-frames)
+            # -vsync vfr: variable frame rate output
+            # select filter: pick every N keyframes
+            if self.keyframe_interval > 1:
+                vf_filter = f"select=not(mod(n\\,{self.keyframe_interval}))"
+                cmd = [
                     "ffmpeg",
-                    "-ss", str(timestamp_sec),
+                    "-skip_frame", "nokey",
                     "-i", video_path,
-                    "-vframes", "1",
+                    "-vsync", "vfr",
+                    "-vf", vf_filter,
                     "-f", "image2",
-                    "-c:v", "mjpeg",
                     "-q:v", "2",
-                    "pipe:1",
-                ],
+                    os.path.join(temp_dir, "frame_%04d.jpg"),
+                ]
+            else:
+                # Extract all keyframes
+                cmd = [
+                    "ffmpeg",
+                    "-skip_frame", "nokey",
+                    "-i", video_path,
+                    "-vsync", "vfr",
+                    "-f", "image2",
+                    "-q:v", "2",
+                    os.path.join(temp_dir, "frame_%04d.jpg"),
+                ]
+
+            result = subprocess.run(
+                cmd,
                 capture_output=True,
-                timeout=30,
+                timeout=120,
             )
-            if result.returncode == 0 and result.stdout:
-                return result.stdout
-            return None
+
+            if result.returncode != 0:
+                return []
+
+            # Check for cancellation
+            if cancel_event and cancel_event.is_set():
+                return []
+
+            # Read all frames from temp directory
+            frame_files = sorted(
+                [f for f in os.listdir(temp_dir) if f.endswith(".jpg")]
+            )
+
+            for frame_file in frame_files:
+                if cancel_event and cancel_event.is_set():
+                    break
+
+                frame_path = os.path.join(temp_dir, frame_file)
+                with open(frame_path, "rb") as f:
+                    frames.append(f.read())
+
+            return frames
+
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            return None
+            return []
+
+        finally:
+            # Cleanup temp directory
+            for f in os.listdir(temp_dir):
+                try:
+                    os.remove(os.path.join(temp_dir, f))
+                except OSError:
+                    pass
+            try:
+                os.rmdir(temp_dir)
+            except OSError:
+                pass
 
     def extract_frames(
         self,
         video_path: str,
         cancel_event: Optional[Event] = None,
     ) -> Generator[bytes, None, None]:
-        """Extract frames from a video at regular intervals.
+        """Extract keyframes from a video.
 
         Args:
             video_path: Path to the video file.
@@ -90,18 +126,8 @@ class Sampler:
         Yields:
             Frame data as JPEG bytes.
         """
-        duration = self.get_video_duration(video_path)
-        if duration is None:
-            return
-
-        timestamp = 0.0
-        while timestamp < duration:
-            # Check for cancellation
+        frames = self.extract_keyframes_batch(video_path, cancel_event)
+        for frame in frames:
             if cancel_event and cancel_event.is_set():
                 return
-
-            frame = self.extract_frame_at_timestamp(video_path, timestamp)
-            if frame:
-                yield frame
-
-            timestamp += self.interval_sec
+            yield frame
