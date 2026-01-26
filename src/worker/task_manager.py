@@ -201,6 +201,32 @@ class TaskManager:
 
             return True
 
+    def delete_all_tasks(self) -> int:
+        """Delete all tasks.
+
+        Returns:
+            Number of tasks deleted.
+        """
+        with self._lock:
+            count = len(self._tasks)
+            self._tasks.clear()
+            self._cancel_events.clear()
+            return count
+
+    def get_completed_tasks_with_output(self) -> List[Task]:
+        """Get all completed tasks that have output files.
+
+        Returns:
+            List of tasks with status DONE and valid output files.
+        """
+        with self._lock:
+            return [
+                task for task in self._tasks.values()
+                if task.status == TaskStatus.DONE
+                and task.result
+                and task.result.output_file
+            ]
+
     def complete_task(
         self,
         task_id: str,

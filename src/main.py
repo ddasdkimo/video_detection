@@ -12,6 +12,9 @@ from src.sampler import Sampler
 from src.detector import Detector
 from src.worker import TaskManager, TaskWorker
 from src.api.routes import create_router
+from src.api.log_mapper import create_log_mapper_router
+from src.api.cvat import create_cvat_router
+from src.api.proxy import create_proxy_router
 from src.api.websocket import WebSocketManager
 
 
@@ -79,6 +82,18 @@ def create_app() -> FastAPI:
     # Include API router - routes are created with app.state access
     router = create_router()
     app.include_router(router, prefix="/api")
+
+    # Include log mapper router
+    log_mapper_router = create_log_mapper_router()
+    app.include_router(log_mapper_router, prefix="/api")
+
+    # Include CVAT router
+    cvat_router = create_cvat_router()
+    app.include_router(cvat_router, prefix="/api")
+
+    # Include Proxy router
+    proxy_router = create_proxy_router()
+    app.include_router(proxy_router, prefix="/api")
 
     # Mount static files AFTER API routes
     static_path = os.path.join(os.path.dirname(__file__), "..", "static")

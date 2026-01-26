@@ -51,6 +51,8 @@ function setupEventListeners() {
     document.getElementById('btn-deselect-all').addEventListener('click', deselectAllCameras);
     document.getElementById('btn-start-detection').addEventListener('click', startDetection);
     document.getElementById('btn-refresh-tasks').addEventListener('click', loadTasks);
+    document.getElementById('btn-delete-all').addEventListener('click', deleteAllTasks);
+    document.getElementById('btn-download-all').addEventListener('click', downloadAllTasks);
 }
 
 // Camera functions
@@ -272,6 +274,40 @@ async function startDetection() {
         console.error('Failed to create tasks:', error);
         alert('建立任務失敗');
     }
+}
+
+async function deleteAllTasks() {
+    if (tasks.length === 0) {
+        alert('沒有任務可刪除');
+        return;
+    }
+
+    if (!confirm(`確定要刪除所有 ${tasks.length} 個任務嗎？`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/tasks`, { method: 'DELETE' });
+        if (response.ok) {
+            await loadTasks();
+        } else {
+            const error = await response.json();
+            alert(`刪除失敗: ${error.detail || '未知錯誤'}`);
+        }
+    } catch (error) {
+        console.error('Failed to delete all tasks:', error);
+        alert('刪除失敗');
+    }
+}
+
+async function downloadAllTasks() {
+    const completedTasks = tasks.filter(t => t.status === 'done');
+    if (completedTasks.length === 0) {
+        alert('沒有已完成的任務可下載');
+        return;
+    }
+
+    window.open(`${API_BASE}/tasks/download-all`, '_blank');
 }
 
 // WebSocket

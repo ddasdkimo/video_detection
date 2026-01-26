@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CVAT Auto-Annotation API Tester</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .api-tester {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .api-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .api-section h3 {
+            margin: 0 0 20px 0;
+            color: #333;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .method-badge.get { background: #28a745; }
+        .method-badge.post { background: #007bff; }
+        .method-badge.put { background: #ffc107; color: #333; }
+        .method-badge.delete { background: #dc3545; }
+
+        .endpoint-path {
+            font-family: monospace;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .api-description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group.full-width {
+            flex-basis: 100%;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .form-group label .required {
+            color: #dc3545;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group .help-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .btn-execute {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-execute:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-execute:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .response-section {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .response-section.active {
+            display: block;
+        }
+
+        .response-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .response-status {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .response-status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .response-status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .response-time {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .response-body {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Server Config */
+        .server-config {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .server-config h3 {
+            margin: 0 0 15px 0;
+            font-size: 16px;
+        }
+
+        .server-config .form-group label {
+            color: rgba(255,255,255,0.9);
+        }
+
+        .server-config input {
+            background: rgba(255,255,255,0.95);
+        }
+
+        /* Tabs */
+        .api-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .api-tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .api-tab:hover {
+            background: #e0e0e0;
+        }
+
+        .api-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .api-content {
+            display: none;
+        }
+
+        .api-content.active {
+            display: block;
+        }
+
+        /* Inference Mode Cards */
+        .mode-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .mode-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-card:hover {
+            border-color: #667eea;
+        }
+
+        .mode-card.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .mode-card h4 {
+            margin: 0 0 8px 0;
+            color: #333;
+        }
+
+        .mode-card p {
+            margin: 0;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .mode-card .output-type {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 2px 8px;
+            background: #e8f4fd;
+            color: #1565c0;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        @media (max-width: 768px) {
+            .mode-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-box {
+            background: white;
+            padding: 30px 50px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .loading-box .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f0f0f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-refresh {
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-refresh:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Video Detection</h1>
+                <div class="subtitle">影片分析工具集</div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">影片偵測</div>
+                    <a href="index.html" class="nav-item">
+                        <span class="nav-icon">🎬</span>
+                        <span class="nav-text">人物偵測</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">日誌工具</div>
+                    <a href="log-mapper.html" class="nav-item">
+                        <span class="nav-icon">🗺️</span>
+                        <span class="nav-text">Log 映射</span>
+                    </a>
+                    <a href="log-viewer.html" class="nav-item">
+                        <span class="nav-icon">📋</span>
+                        <span class="nav-text">日誌查看器</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">CVAT 標註</div>
+                    <a href="cvat-upload.html" class="nav-item">
+                        <span class="nav-icon">📤</span>
+                        <span class="nav-text">單檔上傳</span>
+                    </a>
+                    <a href="cvat-batch-upload.html" class="nav-item">
+                        <span class="nav-icon">📦</span>
+                        <span class="nav-text">批量上傳</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">開發工具</div>
+                    <a href="api-tester.html" class="nav-item active">
+                        <span class="nav-icon">🔧</span>
+                        <span class="nav-text">API 測試器</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Mobile Toggle Button -->
+            <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+
+            <div class="container">
+                <header>
+                    <h1>CVAT Auto-Annotation API Tester</h1>
+                    <p>YOLO + SAM3 自動標註工具 API 測試介面</p>
+                </header>
+
+                <div class="api-tester">
+            <!-- Server Configuration -->
+            <div class="server-config">
+                <h3>API Server 設定</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>API Base URL</label>
+                        <input type="text" id="api-base-url" value="http://192.168.53.19:8000">
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Tabs -->
+            <div class="api-tabs">
+                <button class="api-tab active" data-tab="system">系統</button>
+                <button class="api-tab" data-tab="models">模型管理</button>
+                <button class="api-tab" data-tab="cvat">CVAT</button>
+                <button class="api-tab" data-tab="process">推論與上傳</button>
+            </div>
+
+            <!-- System APIs -->
+            <div class="api-content active" id="tab-system">
+                <!-- Health Check -->
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge get">GET</span>
+                        <span class="endpoint-path">/health</span>
+                        健康檢查
+                    </h3>
+                    <div class="api-description">檢查 API 服務是否正常運作</div>
+                    <button class="btn-execute" onclick="callApi('GET', '/health', null, 'health-response')">執行</button>
+                    <div class="response-section" id="health-response"></div>
+                </section>
+
+                <!-- Root -->
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge get">GET</span>
+                        <span class="endpoint-path">/</span>
+                        API 資訊
+                    </h3>
+                    <div class="api-description">取得 API 基本資訊</div>
+                    <button class="btn-execute" onclick="callApi('GET', '/', null, 'root-response')">執行</button>
+                    <div class="response-section" id="root-response"></div>
+                </section>
+            </div>
+
+            <!-- Models APIs -->
+            <div class="api-content" id="tab-models">
+                <!-- List Models -->
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge get">GET</span>
+                        <span class="endpoint-path">/models</span>
+                        列出所有模型
+                    </h3>
+                    <div class="api-description">取得已上傳的 YOLO/SAM 模型列表</div>
+                    <button class="btn-execute" onclick="callApi('GET', '/models', null, 'models-response')">執行</button>
+                    <div class="response-section" id="models-response"></div>
+                </section>
+
+                <!-- Upload Model -->
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge post">POST</span>
+                        <span class="endpoint-path">/upload-model</span>
+                        上傳模型
+                    </h3>
+                    <div class="api-description">上傳 YOLO 或 SAM 模型檔案 (.pt, .pth, .onnx, .safetensors)</div>
+                    <div class="form-group">
+                        <label>模型檔案 <span class="required">*</span></label>
+                        <input type="file" id="upload-model-file" accept=".pt,.pth,.onnx,.safetensors">
+                    </div>
+                    <button class="btn-execute" onclick="uploadModel()">上傳</button>
+                    <div class="response-section" id="upload-model-response"></div>
+                </section>
+            </div>
+
+            <!-- CVAT APIs -->
+            <div class="api-content" id="tab-cvat">
+                <!-- CVAT Servers -->
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge get">GET</span>
+                        <span class="endpoint-path">/cvat-servers</span>
+                        列出預設 CVAT 伺服器
+                    </h3>
+                    <div class="api-description">取得預設的 CVAT 伺服器名稱列表</div>
+                    <button class="btn-execute" onclick="callApi('GET', '/cvat-servers', null, 'cvat-servers-response')">執行</button>
+                    <div class="response-section" id="cvat-servers-response"></div>
+                </section>
+
+                <!-- List Projects -->
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge get">GET</span>
+                        <span class="endpoint-path">/projects</span>
+                        列出 CVAT 專案
+                    </h3>
+                    <div class="api-description">取得指定 CVAT 伺服器上的專案列表</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>CVAT URL <span class="required">*</span></label>
+                            <input type="text" id="projects-cvat-url" value="http://192.168.53.35:8080">
+                        </div>
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="projects-username" value="david">
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="projects-password" value="a123321a">
+                        </div>
+                    </div>
+                    <button class="btn-execute" onclick="listProjects()">執行</button>
+                    <div class="response-section" id="projects-response"></div>
+                </section>
+            </div>
+
+            <!-- Process API -->
+            <div class="api-content" id="tab-process">
+                <section class="api-section">
+                    <h3>
+                        <span class="method-badge post">POST</span>
+                        <span class="endpoint-path">/process</span>
+                        推論並上傳到 CVAT
+                    </h3>
+                    <div class="api-description">
+                        核心 API：上傳 ZIP 圖片檔，進行 YOLO/SAM3 推論，並將結果上傳到 CVAT
+                    </div>
+
+                    <!-- Inference Mode Selection -->
+                    <h4 style="margin-bottom: 15px;">選擇推論模式</h4>
+                    <div class="mode-cards">
+                        <div class="mode-card selected" data-mode="yolo-only" onclick="selectMode(this)">
+                            <h4>純 YOLO</h4>
+                            <p>只做物件偵測，輸出 Bounding Box</p>
+                            <span class="output-type">Rectangle</span>
+                        </div>
+                        <div class="mode-card" data-mode="yolo-sam" onclick="selectMode(this)">
+                            <h4>YOLO + SAM3</h4>
+                            <p>YOLO 偵測後用 SAM3 分割，輸出精確遮罩</p>
+                            <span class="output-type">Polygon</span>
+                        </div>
+                        <div class="mode-card" data-mode="text-sam" onclick="selectMode(this)">
+                            <h4>純 SAM3</h4>
+                            <p>文字提示零樣本偵測，輸出分割遮罩</p>
+                            <span class="output-type">Polygon</span>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>ZIP 圖片檔 <span class="required">*</span></label>
+                            <input type="file" id="process-zip-file" accept=".zip">
+                            <div class="help-text">包含 JPG, PNG, BMP, WebP 圖片</div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>CVAT URL <span class="required">*</span></label>
+                            <input type="text" id="process-cvat-url" value="http://192.168.53.35:8080">
+                        </div>
+                        <div class="form-group">
+                            <label>或使用預設伺服器</label>
+                            <input type="text" id="process-cvat-server" placeholder="default">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>CVAT Username</label>
+                            <input type="text" id="process-username" value="david">
+                        </div>
+                        <div class="form-group">
+                            <label>CVAT Password</label>
+                            <input type="password" id="process-password" value="a123321a">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>專案名稱 <span class="required">*</span></label>
+                            <input type="text" id="process-project-name" placeholder="CVAT 上已存在的專案">
+                        </div>
+                        <div class="form-group">
+                            <label>任務名稱 <span class="required">*</span></label>
+                            <input type="text" id="process-task-name" placeholder="要建立的任務名稱">
+                        </div>
+                        <div class="form-group">
+                            <label>資料子集</label>
+                            <select id="process-subset">
+                                <option value="train">train</option>
+                                <option value="val">val</option>
+                                <option value="test">test</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row" id="yolo-options">
+                        <div class="form-group">
+                            <label>YOLO 模型 <span class="required">*</span></label>
+                            <select id="process-yolo-model">
+                                <option value="">-- 請先載入模型列表 --</option>
+                            </select>
+                            <button type="button" class="btn-refresh" onclick="loadYoloModels()" style="margin-top: 6px; padding: 6px 12px; font-size: 12px;">重新載入模型</button>
+                        </div>
+                        <div class="form-group">
+                            <label>信心度閾值</label>
+                            <input type="number" id="process-conf" value="0.25" min="0" max="1" step="0.05">
+                        </div>
+                    </div>
+
+                    <div class="form-row" id="sam-options" style="display: none;">
+                        <div class="form-group">
+                            <label>SAM 模型</label>
+                            <input type="text" id="process-sam-model" placeholder="可選，預設用內建 SAM3">
+                        </div>
+                    </div>
+
+                    <div class="form-row" id="text-options" style="display: none;">
+                        <div class="form-group full-width">
+                            <label>文字提示 <span class="required">*</span></label>
+                            <input type="text" id="process-text-prompt" placeholder="person. car. dog (多類別用 . 分隔)">
+                        </div>
+                    </div>
+
+                    <button class="btn-execute" onclick="runProcess()">開始推論</button>
+                    <div class="response-section" id="process-response"></div>
+                </section>
+            </div>
+
+            <footer>
+                <p>CVAT Auto-Annotation API Tester v1.0.0</p>
+            </footer>
+        </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <div>處理中，請稍候...</div>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        // Tab switching
+        document.querySelectorAll('.api-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.api-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.api-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Get base URL
+        function getBaseUrl() {
+            return document.getElementById('api-base-url').value.replace(/\/$/, '');
+        }
+
+        // Show loading
+        function showLoading() {
+            document.getElementById('loading-overlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.remove('active');
+        }
+
+        // Display response
+        function displayResponse(elementId, status, data, time) {
+            const section = document.getElementById(elementId);
+            const isSuccess = status >= 200 && status < 300;
+
+            section.innerHTML = `
+                <div class="response-header">
+                    <span class="response-status ${isSuccess ? 'success' : 'error'}">
+                        ${status} ${isSuccess ? 'OK' : 'Error'}
+                    </span>
+                    <span class="response-time">${time}ms</span>
+                </div>
+                <pre class="response-body">${JSON.stringify(data, null, 2)}</pre>
+            `;
+            section.classList.add('active');
+        }
+
+        // Generic API call (via proxy to avoid CORS)
+        async function callApi(method, path, params, responseId) {
+            const targetUrl = getBaseUrl();
+            // Use local proxy to avoid CORS
+            let proxyUrl = `/api/proxy${path}?target_url=${encodeURIComponent(targetUrl)}`;
+
+            if (params && method === 'GET') {
+                // Append params to target URL for GET requests
+                const queryString = new URLSearchParams(params).toString();
+                if (queryString) {
+                    proxyUrl = `/api/proxy${path}?${queryString}&target_url=${encodeURIComponent(targetUrl)}`;
+                }
+            }
+
+            showLoading();
+            const startTime = Date.now();
+
+            try {
+                const options = { method: 'GET' }; // Proxy uses GET for simple requests
+
+                const response = await fetch(proxyUrl, options);
+                const data = await response.json();
+                const elapsed = Date.now() - startTime;
+
+                displayResponse(responseId, response.status, data, elapsed);
+            } catch (error) {
+                const elapsed = Date.now() - startTime;
+                displayResponse(responseId, 0, { error: error.message }, elapsed);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Upload model (via proxy)
+        async function uploadModel() {
+            const fileInput = document.getElementById('upload-model-file');
+            if (!fileInput.files.length) {
+                alert('請選擇模型檔案');
+                return;
+            }
+
+            const targetUrl = getBaseUrl();
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('target_url', targetUrl);
+
+            showLoading();
+            const startTime = Date.now();
+
+            try {
+                const response = await fetch('/api/proxy/upload-model?target_url=' + encodeURIComponent(targetUrl), {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                const elapsed = Date.now() - startTime;
+
+                displayResponse('upload-model-response', response.status, data, elapsed);
+            } catch (error) {
+                const elapsed = Date.now() - startTime;
+                displayResponse('upload-model-response', 0, { error: error.message }, elapsed);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // List projects
+        async function listProjects() {
+            const cvatUrl = document.getElementById('projects-cvat-url').value;
+            if (!cvatUrl) {
+                alert('請輸入 CVAT URL');
+                return;
+            }
+
+            const params = { cvat_url: cvatUrl };
+            const username = document.getElementById('projects-username').value;
+            const password = document.getElementById('projects-password').value;
+            if (username) params.cvat_username = username;
+            if (password) params.cvat_password = password;
+
+            await callApi('GET', '/projects', params, 'projects-response');
+        }
+
+        // Mode selection
+        function selectMode(card) {
+            document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+
+            const mode = card.dataset.mode;
+            const yoloOptions = document.getElementById('yolo-options');
+            const samOptions = document.getElementById('sam-options');
+            const textOptions = document.getElementById('text-options');
+
+            // Reset visibility
+            yoloOptions.style.display = 'none';
+            samOptions.style.display = 'none';
+            textOptions.style.display = 'none';
+
+            if (mode === 'yolo-only') {
+                yoloOptions.style.display = 'flex';
+            } else if (mode === 'yolo-sam') {
+                yoloOptions.style.display = 'flex';
+                samOptions.style.display = 'flex';
+            } else if (mode === 'text-sam') {
+                samOptions.style.display = 'flex';
+                textOptions.style.display = 'flex';
+            }
+        }
+
+        // Load YOLO models from API
+        async function loadYoloModels() {
+            const targetUrl = getBaseUrl();
+            const proxyUrl = `/api/proxy/models?target_url=${encodeURIComponent(targetUrl)}`;
+
+            const select = document.getElementById('process-yolo-model');
+            select.innerHTML = '<option value="">載入中...</option>';
+
+            try {
+                const response = await fetch(proxyUrl);
+                const data = await response.json();
+
+                select.innerHTML = '';
+
+                if (data.models && Array.isArray(data.models)) {
+                    // Filter YOLO models by name (typically .pt files)
+                    const yoloModels = data.models.filter(m =>
+                        m.name && (m.name.includes('yolo') || m.name.endsWith('.pt'))
+                    );
+
+                    if (yoloModels.length === 0) {
+                        // If no YOLO specific models, show all models
+                        data.models.forEach(model => {
+                            const option = document.createElement('option');
+                            option.value = model.name;
+                            option.textContent = model.name;
+                            select.appendChild(option);
+                        });
+                    } else {
+                        yoloModels.forEach(model => {
+                            const option = document.createElement('option');
+                            option.value = model.name;
+                            option.textContent = model.name;
+                            select.appendChild(option);
+                        });
+                    }
+
+                    if (select.options.length === 0) {
+                        select.innerHTML = '<option value="">-- 無可用模型 --</option>';
+                    }
+                } else if (Array.isArray(data)) {
+                    // Handle if API returns array directly
+                    data.forEach(modelName => {
+                        const option = document.createElement('option');
+                        option.value = typeof modelName === 'string' ? modelName : modelName.name;
+                        option.textContent = typeof modelName === 'string' ? modelName : modelName.name;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">-- 無法解析模型列表 --</option>';
+                }
+            } catch (error) {
+                console.error('Failed to load models:', error);
+                select.innerHTML = '<option value="">-- 載入失敗 --</option>';
+            }
+        }
+
+        // Auto-load models when switching to process tab
+        document.querySelector('[data-tab="process"]').addEventListener('click', () => {
+            const select = document.getElementById('process-yolo-model');
+            if (select.options.length <= 1 && select.options[0]?.value === '') {
+                loadYoloModels();
+            }
+        });
+
+        // Run process
+        async function runProcess() {
+            const zipFile = document.getElementById('process-zip-file');
+            if (!zipFile.files.length) {
+                alert('請選擇 ZIP 檔案');
+                return;
+            }
+
+            const cvatUrl = document.getElementById('process-cvat-url').value;
+            const cvatServer = document.getElementById('process-cvat-server').value;
+            if (!cvatUrl && !cvatServer) {
+                alert('請輸入 CVAT URL 或預設伺服器名稱');
+                return;
+            }
+
+            const projectName = document.getElementById('process-project-name').value;
+            const taskName = document.getElementById('process-task-name').value;
+            if (!projectName || !taskName) {
+                alert('請輸入專案名稱和任務名稱');
+                return;
+            }
+
+            // Get selected mode
+            const selectedMode = document.querySelector('.mode-card.selected').dataset.mode;
+
+            const formData = new FormData();
+            formData.append('zip_file', zipFile.files[0]);
+
+            if (cvatUrl) formData.append('cvat_url', cvatUrl);
+            if (cvatServer) formData.append('cvat_server', cvatServer);
+
+            const username = document.getElementById('process-username').value;
+            const password = document.getElementById('process-password').value;
+            if (username) formData.append('cvat_username', username);
+            if (password) formData.append('cvat_password', password);
+
+            formData.append('project_name', projectName);
+            formData.append('task_name', taskName);
+            formData.append('subset', document.getElementById('process-subset').value);
+
+            if (selectedMode === 'yolo-only') {
+                formData.append('prompt_mode', 'yolo');
+                formData.append('use_sam', 'false');
+                formData.append('yolo_model', document.getElementById('process-yolo-model').value);
+                formData.append('conf_threshold', document.getElementById('process-conf').value);
+            } else if (selectedMode === 'yolo-sam') {
+                formData.append('prompt_mode', 'yolo');
+                formData.append('use_sam', 'true');
+                formData.append('yolo_model', document.getElementById('process-yolo-model').value);
+                formData.append('conf_threshold', document.getElementById('process-conf').value);
+                const samModel = document.getElementById('process-sam-model').value;
+                if (samModel) formData.append('sam_model', samModel);
+            } else if (selectedMode === 'text-sam') {
+                formData.append('prompt_mode', 'text');
+                formData.append('text_prompt', document.getElementById('process-text-prompt').value);
+                const samModel = document.getElementById('process-sam-model').value;
+                if (samModel) formData.append('sam_model', samModel);
+            }
+
+            showLoading();
+            const startTime = Date.now();
+
+            try {
+                const targetUrl = getBaseUrl();
+                const response = await fetch('/api/proxy/process?target_url=' + encodeURIComponent(targetUrl), {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                const elapsed = Date.now() - startTime;
+
+                displayResponse('process-response', response.status, data, elapsed);
+            } catch (error) {
+                const elapsed = Date.now() - startTime;
+                displayResponse('process-response', 0, { error: error.message }, elapsed);
+            } finally {
+                hideLoading();
+            }
+        }
+    </script>
+</body>
+</html>

@@ -11,6 +11,8 @@ services:
       - ${DATA_PATH:-./data}:/data:ro
       # Mount local output folder as /output
       - ${OUTPUT_PATH:-./output}:/output
+      # Mount static folder for live updates during development
+      - ./static:/app/static
     environment:
       - CONFIDENCE_THRESHOLD=${CONFIDENCE_THRESHOLD:-0.5}
       - SAMPLE_INTERVAL_SEC=${SAMPLE_INTERVAL_SEC:-2.0}

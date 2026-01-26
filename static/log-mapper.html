@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Video Mapper</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Video Detection</h1>
+                <div class="subtitle">影片分析工具集</div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">影片偵測</div>
+                    <a href="index.html" class="nav-item">
+                        <span class="nav-icon">🎬</span>
+                        <span class="nav-text">人物偵測</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">日誌工具</div>
+                    <a href="log-mapper.html" class="nav-item active">
+                        <span class="nav-icon">🗺️</span>
+                        <span class="nav-text">Log 映射</span>
+                    </a>
+                    <a href="log-viewer.html" class="nav-item">
+                        <span class="nav-icon">📋</span>
+                        <span class="nav-text">日誌查看器</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">CVAT 標註</div>
+                    <a href="cvat-upload.html" class="nav-item">
+                        <span class="nav-icon">📤</span>
+                        <span class="nav-text">單檔上傳</span>
+                    </a>
+                    <a href="cvat-batch-upload.html" class="nav-item">
+                        <span class="nav-icon">📦</span>
+                        <span class="nav-text">批量上傳</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">開發工具</div>
+                    <a href="api-tester.html" class="nav-item">
+                        <span class="nav-icon">🔧</span>
+                        <span class="nav-text">API 測試器</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Mobile Toggle Button -->
+            <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+
+            <div class="container">
+                <header>
+                    <h1>Log Video Mapper</h1>
+                    <p>將告警記錄對應到本地錄影檔案</p>
+                </header>
+
+                <div>
+            <!-- Owner Selection -->
+            <section class="panel">
+                <h2>1. 選擇 Owner</h2>
+                <div class="camera-controls">
+                    <button id="btn-refresh-cameras" class="btn btn-secondary">
+                        重新整理
+                    </button>
+                </div>
+                <div id="owner-list" class="owner-checkbox-list">
+                    <p class="loading">載入中...</p>
+                </div>
+            </section>
+
+            <!-- Camera Selection -->
+            <section class="panel">
+                <h2>2. 選擇鏡頭</h2>
+                <div id="camera-list" class="camera-radio-list">
+                    <p class="loading">載入中...</p>
+                </div>
+            </section>
+
+            <!-- Time Range Settings -->
+            <section class="panel">
+                <h2>3. 設定時間範圍</h2>
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label for="start-time">開始時間</label>
+                        <input type="datetime-local" id="start-time">
+                    </div>
+                    <div class="setting-item">
+                        <label for="end-time">結束時間</label>
+                        <input type="datetime-local" id="end-time">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Query Action -->
+            <section class="panel">
+                <h2>4. 查詢並對應檔案</h2>
+                <div class="action-buttons">
+                    <button id="btn-query" class="btn btn-primary">
+                        查詢
+                    </button>
+                </div>
+            </section>
+
+            <!-- Results -->
+            <section class="panel" id="results-section" style="display: none;">
+                <h2>5. 查詢結果</h2>
+
+                <!-- Statistics -->
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-total-logs">0</span>
+                        <span class="stat-label">總告警數</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-matched-files">0</span>
+                        <span class="stat-label">符合檔案數</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="stat-total-size">0</span>
+                        <span class="stat-label">總大小 (MB)</span>
+                    </div>
+                </div>
+
+                <!-- File List -->
+                <div class="file-list-container">
+                    <h3>檔案列表</h3>
+                    <div id="file-list" class="file-list">
+                        <p class="empty">尚無結果</p>
+                    </div>
+                </div>
+
+                <!-- Download Action -->
+                <div class="action-buttons" style="margin-top: 20px;">
+                    <button id="btn-download" class="btn btn-success" disabled>
+                        下載 ZIP 壓縮檔
+                    </button>
+                </div>
+            </section>
+        </div>
+
+                <footer>
+                    <p>Log Video Mapper v1.0.0</p>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+    </script>
+    <script src="log-mapper.js"></script>
+</body>
+</html>

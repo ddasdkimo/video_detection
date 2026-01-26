@@ -1,11 +1,12 @@
 """API routes for the video detection service."""
 import asyncio
+import io
 import os
+import zipfile
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Request
-
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from src.models import (
     CameraListResponse,
@@ -161,6 +162,52 @@ def create_router() -> APIRouter:
 
         return MessageResponse(message="Task deleted successfully")
 
+    @router.delete(
+        "/tasks",
+        response_model=MessageResponse,
+    )
+    async def delete_all_tasks(request: Request):
+        """Delete all tasks."""
+        task_manager: TaskManager = request.app.state.task_manager
+
+        count = task_manager.delete_all_tasks()
+        return MessageResponse(message=f"Deleted {count} tasks")
+
+    @router.get(
+        "/tasks/download-all",
+        responses={404: {"model": ErrorResponse}},
+    )
+    async def download_all_tasks(request: Request):
+        """Download all completed task outputs as a ZIP file."""
+        task_manager: TaskManager = request.app.state.task_manager
+
+        tasks = task_manager.get_completed_tasks_with_output()
+        if not tasks:
+            raise HTTPException(
+                status_code=404,
+                detail="No completed tasks with output files found",
+            )
+
+        # Create ZIP in memory
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+            for task in tasks:
+                output_file = task.result.output_file
+                if output_file and os.path.exists(output_file):
+                    # Use camera name as prefix for easy identification
+                    zip_filename = f"{task.camera}_{task.id}.mp4"
+                    zf.write(output_file, zip_filename)
+
+        zip_buffer.seek(0)
+
+        return StreamingResponse(
+            zip_buffer,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": "attachment; filename=detection_results.zip"
+            },
+        )
+
     @router.get(
         "/tasks/{task_id}/download",
         responses={404: {"model": ErrorResponse}},
@@ -189,7 +236,7 @@ def create_router() -> APIRouter:
         return FileResponse(
             output_file,
             media_type="video/mp4",
-            filename=f"{task_id}.mp4",
+            filename=f"{task.camera}_{task_id}.mp4",
         )
 
     # WebSocket endpoint

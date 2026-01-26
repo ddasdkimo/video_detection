@@ -8,3 +8,4 @@ torch>=2.0.0,<2.6.0
 numpy>=1.24.0
 Pillow>=10.0.0
 aiofiles==23.2.1
+httpx>=0.24.0

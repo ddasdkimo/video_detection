@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CVAT Batch Upload</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .upload-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .form-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-section h3 {
+            margin: 0 0 20px 0;
+            color: #333;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group .help-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 6px;
+        }
+
+        .suggested-value {
+            display: inline-block;
+            background: #e8f4fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+
+        .suggested-value:hover {
+            background: #bbdefb;
+        }
+
+        /* Category List */
+        .category-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
+        .category-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            gap: 15px;
+            transition: background 0.2s;
+        }
+
+        .category-item:last-child {
+            border-bottom: none;
+        }
+
+        .category-item:hover {
+            background: #f8f9fa;
+        }
+
+        .category-item.excluded {
+            opacity: 0.5;
+            background: #f5f5f5;
+        }
+
+        .category-item.over-limit .category-images {
+            color: #e65100;
+        }
+
+        .category-checkbox {
+            flex-shrink: 0;
+        }
+
+        .category-checkbox input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .category-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .category-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .category-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .category-type.no-safety-vest {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .category-type.no-helmet {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .category-type.default {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .category-stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .category-logs,
+        .category-images {
+            text-align: center;
+        }
+
+        .category-logs .value,
+        .category-images .value {
+            font-weight: 700;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .category-logs .label,
+        .category-images .label {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .category-images .adjusted {
+            font-size: 12px;
+            color: #28a745;
+        }
+
+        .category-status {
+            width: 80px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-badge.ok {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.sampled {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.excluded {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Summary Bar */
+        .summary-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .summary-stats {
+            display: flex;
+            gap: 30px;
+        }
+
+        .summary-stat {
+            text-align: center;
+        }
+
+        .summary-stat .value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .summary-stat .label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn-upload {
+            flex: 1;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-upload:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-upload:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-back {
+            padding: 14px 24px;
+            background: #f0f0f0;
+            color: #555;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-back:hover {
+            background: #e0e0e0;
+        }
+
+        /* Progress */
+        .progress-section {
+            display: none;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .progress-notice {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: #e8f4fd;
+            border: 1px solid #b3d7f5;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #1565c0;
+            font-size: 14px;
+        }
+
+        .progress-notice .notice-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .progress-status {
+            text-align: center;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .progress-log {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .progress-log .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .progress-log .log-entry.success {
+            color: #28a745;
+        }
+
+        .progress-log .log-entry.error {
+            color: #dc3545;
+        }
+
+        .progress-log .log-entry.info {
+            color: #17a2b8;
+        }
+
+        /* Result */
+        .result-section {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .result-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .result-message {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .result-tasks {
+            text-align: left;
+            max-width: 600px;
+            margin: 0 auto 20px;
+        }
+
+        .result-task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .result-task-item.success {
+            border-left: 4px solid #28a745;
+        }
+
+        .result-task-item.failed {
+            border-left: 4px solid #dc3545;
+        }
+
+        .result-task-name {
+            font-weight: 500;
+        }
+
+        .result-task-link {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .result-task-link:hover {
+            text-decoration: underline;
+        }
+
+        .result-task-error {
+            font-size: 12px;
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Video Detection</h1>
+                <div class="subtitle">影片分析工具集</div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">影片偵測</div>
+                    <a href="index.html" class="nav-item">
+                        <span class="nav-icon">🎬</span>
+                        <span class="nav-text">人物偵測</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">日誌工具</div>
+                    <a href="log-mapper.html" class="nav-item">
+                        <span class="nav-icon">🗺️</span>
+                        <span class="nav-text">Log 映射</span>
+                    </a>
+                    <a href="log-viewer.html" class="nav-item">
+                        <span class="nav-icon">📋</span>
+                        <span class="nav-text">日誌查看器</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">CVAT 標註</div>
+                    <a href="cvat-upload.html" class="nav-item">
+                        <span class="nav-icon">📤</span>
+                        <span class="nav-text">單檔上傳</span>
+                    </a>
+                    <a href="cvat-batch-upload.html" class="nav-item active">
+                        <span class="nav-icon">📦</span>
+                        <span class="nav-text">批量上傳</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">開發工具</div>
+                    <a href="api-tester.html" class="nav-item">
+                        <span class="nav-icon">🔧</span>
+                        <span class="nav-text">API 測試器</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Mobile Toggle Button -->
+            <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+
+            <div class="container">
+                <header>
+                    <h1>Batch Upload to CVAT</h1>
+                    <p>依分類批次上傳影片截圖至 CVAT</p>
+                </header>
+
+                <div class="upload-container">
+            <!-- Form Section -->
+            <div id="form-section">
+                <!-- Settings Section -->
+                <section class="form-section">
+                    <h3>上傳設定</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cvat-project">選擇 Project</label>
+                            <select id="cvat-project">
+                                <option value="">載入中...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="task-prefix">Task 前綴</label>
+                            <input type="text" id="task-prefix" placeholder="例: log_20260120_">
+                            <div class="help-text">完整名稱: {前綴}{jujia_name}_{type}</div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="min-images">
+                                最小圖片數
+                                <span class="suggested-value" id="suggested-min" title="點擊套用建議值">建議: -</span>
+                            </label>
+                            <input type="number" id="min-images" min="1" value="5">
+                            <div class="help-text">少於此數量的分類將不會上傳</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="max-images">
+                                最大圖片數
+                                <span class="suggested-value" id="suggested-max" title="點擊套用建議值">建議: -</span>
+                            </label>
+                            <input type="number" id="max-images" min="1" value="50">
+                            <div class="help-text">超過此數量將平均抽取</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Summary Bar -->
+                <div class="summary-bar">
+                    <div class="summary-stats">
+                        <div class="summary-stat">
+                            <div class="value" id="summary-categories">0</div>
+                            <div class="label">分類數</div>
+                        </div>
+                        <div class="summary-stat">
+                            <div class="value" id="summary-tasks">0</div>
+                            <div class="label">將建立 Task</div>
+                        </div>
+                        <div class="summary-stat">
+                            <div class="value" id="summary-images">0</div>
+                            <div class="label">總圖片數</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category List -->
+                <section class="form-section">
+                    <h3>分類預覽</h3>
+                    <div class="category-list" id="category-list">
+                        <div style="padding: 40px; text-align: center; color: #888;">
+                            載入中...
+                        </div>
+                    </div>
+                </section>
+
+                <div class="btn-row">
+                    <button class="btn-back" onclick="history.back()">返回</button>
+                    <button class="btn-upload" id="btn-start-upload">開始上傳</button>
+                </div>
+            </div>
+
+            <!-- Progress Section -->
+            <section class="form-section progress-section" id="progress-section">
+                <h3>上傳進度</h3>
+                <div class="progress-notice">
+                    <span class="notice-icon">&#x2139;</span>
+                    <span>上傳作業在伺服器端執行，關閉此頁面不會中斷上傳。您可以稍後到 CVAT 查看結果。</span>
+                </div>
+                <div class="progress-status" id="progress-status">準備中...</div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <div class="progress-log" id="progress-log"></div>
+            </section>
+
+            <!-- Result Section -->
+            <section class="form-section result-section" id="result-section">
+                <div class="result-icon" id="result-icon"></div>
+                <div class="result-message" id="result-message"></div>
+                <div class="result-tasks" id="result-tasks"></div>
+                <div class="btn-row" style="justify-content: center;">
+                    <button class="btn-back" onclick="window.location.href='log-viewer.html'">返回 Log Viewer</button>
+                </div>
+            </section>
+        </div>
+
+                <footer>
+                    <p>CVAT Batch Upload v1.0.0</p>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+    </script>
+    <script src="cvat-batch-upload.js"></script>
+</body>
+</html>

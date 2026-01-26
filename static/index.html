@@ -7,92 +7,161 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Video Person Detection Tool</h1>
-            <p>自動偵測監控影片中的人物</p>
-        </header>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Video Detection</h1>
+                <div class="subtitle">影片分析工具集</div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">影片偵測</div>
+                    <a href="index.html" class="nav-item active">
+                        <span class="nav-icon">🎬</span>
+                        <span class="nav-text">人物偵測</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">日誌工具</div>
+                    <a href="log-mapper.html" class="nav-item">
+                        <span class="nav-icon">🗺️</span>
+                        <span class="nav-text">Log 映射</span>
+                    </a>
+                    <a href="log-viewer.html" class="nav-item">
+                        <span class="nav-icon">📋</span>
+                        <span class="nav-text">日誌查看器</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">CVAT 標註</div>
+                    <a href="cvat-upload.html" class="nav-item">
+                        <span class="nav-icon">📤</span>
+                        <span class="nav-text">單檔上傳</span>
+                    </a>
+                    <a href="cvat-batch-upload.html" class="nav-item">
+                        <span class="nav-icon">📦</span>
+                        <span class="nav-text">批量上傳</span>
+                    </a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">開發工具</div>
+                    <a href="api-tester.html" class="nav-item">
+                        <span class="nav-icon">🔧</span>
+                        <span class="nav-text">API 測試器</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
 
-        <main>
-            <!-- Camera Selection -->
-            <section class="panel">
-                <h2>1. 選擇鏡頭</h2>
-                <div class="camera-controls">
-                    <button id="btn-refresh-cameras" class="btn btn-secondary">
-                        重新整理
-                    </button>
-                    <button id="btn-select-all" class="btn btn-secondary">
-                        全選
-                    </button>
-                    <button id="btn-deselect-all" class="btn btn-secondary">
-                        取消全選
-                    </button>
-                </div>
-                <div id="camera-list" class="camera-list">
-                    <p class="loading">載入中...</p>
-                </div>
-            </section>
+        <!-- Sidebar Overlay for Mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
-            <!-- Settings -->
-            <section class="panel">
-                <h2>2. 設定參數</h2>
-                <div class="settings-grid">
-                    <div class="setting-item">
-                        <label for="start-time">開始時間</label>
-                        <input type="datetime-local" id="start-time">
-                    </div>
-                    <div class="setting-item">
-                        <label for="end-time">結束時間</label>
-                        <input type="datetime-local" id="end-time">
-                    </div>
-                    <div class="setting-item">
-                        <label for="confidence">偵測信心值</label>
-                        <input type="number" id="confidence" value="0.5" min="0" max="1" step="0.1">
-                    </div>
-                    <div class="setting-item">
-                        <label for="keyframe-interval">每 N 個 Keyframe 取樣</label>
-                        <input type="number" id="keyframe-interval" value="10" min="1" max="100" step="1">
-                    </div>
-                    <div class="setting-item">
-                        <label for="max-workers">CPU 併發數量</label>
-                        <input type="number" id="max-workers" value="4" min="1" max="100">
-                    </div>
-                    <div class="setting-item">
-                        <label for="max-matches">最多命中數 (0=無限)</label>
-                        <input type="number" id="max-matches" value="0" min="0" max="1000">
-                    </div>
-                </div>
-            </section>
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Mobile Toggle Button -->
+            <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
 
-            <!-- Actions -->
-            <section class="panel">
-                <h2>3. 執行任務</h2>
-                <div class="action-buttons">
-                    <button id="btn-start-detection" class="btn btn-primary">
-                        開始偵測
-                    </button>
-                </div>
-            </section>
+            <div class="container">
+                <header>
+                    <h1>Video Person Detection Tool</h1>
+                    <p>自動偵測監控影片中的人物</p>
+                </header>
 
-            <!-- Task List -->
-            <section class="panel">
-                <h2>4. 任務列表</h2>
-                <div class="task-controls">
-                    <button id="btn-refresh-tasks" class="btn btn-secondary">
-                        重新整理
-                    </button>
-                </div>
-                <div id="task-list" class="task-list">
-                    <p class="empty">尚無任務</p>
-                </div>
-            </section>
+                <main>
+                    <!-- Camera Selection -->
+                    <section class="panel">
+                        <h2>1. 選擇鏡頭</h2>
+                        <div class="camera-controls">
+                            <button id="btn-refresh-cameras" class="btn btn-secondary">
+                                重新整理
+                            </button>
+                            <button id="btn-select-all" class="btn btn-secondary">
+                                全選
+                            </button>
+                            <button id="btn-deselect-all" class="btn btn-secondary">
+                                取消全選
+                            </button>
+                        </div>
+                        <div id="camera-list" class="camera-list">
+                            <p class="loading">載入中...</p>
+                        </div>
+                    </section>
+
+                    <!-- Settings -->
+                    <section class="panel">
+                        <h2>2. 設定參數</h2>
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label for="start-time">開始時間</label>
+                                <input type="datetime-local" id="start-time">
+                            </div>
+                            <div class="setting-item">
+                                <label for="end-time">結束時間</label>
+                                <input type="datetime-local" id="end-time">
+                            </div>
+                            <div class="setting-item">
+                                <label for="confidence">偵測信心值</label>
+                                <input type="number" id="confidence" value="0.5" min="0" max="1" step="0.1">
+                            </div>
+                            <div class="setting-item">
+                                <label for="keyframe-interval">每 N 個 Keyframe 取樣</label>
+                                <input type="number" id="keyframe-interval" value="10" min="1" max="100" step="1">
+                            </div>
+                            <div class="setting-item">
+                                <label for="max-workers">CPU 併發數量</label>
+                                <input type="number" id="max-workers" value="4" min="1" max="100">
+                            </div>
+                            <div class="setting-item">
+                                <label for="max-matches">最多命中數 (0=無限)</label>
+                                <input type="number" id="max-matches" value="0" min="0" max="1000">
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Actions -->
+                    <section class="panel">
+                        <h2>3. 執行任務</h2>
+                        <div class="action-buttons">
+                            <button id="btn-start-detection" class="btn btn-primary">
+                                開始偵測
+                            </button>
+                            <button id="btn-delete-all" class="btn btn-danger">
+                                全部刪除
+                            </button>
+                            <button id="btn-download-all" class="btn btn-success">
+                                全部下載
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Task List -->
+                    <section class="panel">
+                        <h2>4. 任務列表</h2>
+                        <div class="task-controls">
+                            <button id="btn-refresh-tasks" class="btn btn-secondary">
+                                重新整理
+                            </button>
+                        </div>
+                        <div id="task-list" class="task-list">
+                            <p class="empty">尚無任務</p>
+                        </div>
+                    </section>
+                </main>
+
+                <footer>
+                    <p>Video Person Detection Tool v1.0.0</p>
+                </footer>
+            </div>
         </main>
-
-        <footer>
-            <p>Video Person Detection Tool v1.0.0</p>
-        </footer>
     </div>
 
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+    </script>
     <script src="app.js"></script>
 </body>
 </html>
